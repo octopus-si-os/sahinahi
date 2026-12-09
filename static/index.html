@@ -1,0 +1,692 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>SahiNahi — Indian Movies &amp; OTT Review Meter (Sahi = Fresh · Nahi = Rotten)</title>
+  <style>
+    :root {
+      --bg: #0e0b0c;
+      --surface: #181315;
+      --surface-2: #221b1e;
+      --border: #35292e;
+      --text: #f8f5f2;
+      --muted: #b5a7ad;
+      --gold: #f59e0b;
+      --gold-soft: rgba(245, 158, 11, 0.16);
+      --sahi: #10b981;
+      --sahi-soft: rgba(16, 185, 129, 0.15);
+      --nahi: #ef4444;
+      --nahi-soft: rgba(239, 68, 68, 0.16);
+      --radius: 16px;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: radial-gradient(circle at 15% 0%, #2a1510 0%, var(--bg) 42%), var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      line-height: 1.5;
+      min-height: 100vh;
+    }
+    a { color: inherit; text-decoration: none; }
+    button, input, select, textarea { font: inherit; }
+    .wrap { max-width: 1240px; margin: 0 auto; padding: 0 20px; }
+
+    header {
+      position: sticky; top: 0; z-index: 40;
+      background: rgba(14, 11, 12, 0.88);
+      backdrop-filter: blur(14px);
+      border-bottom: 1px solid var(--border);
+    }
+    .nav {
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 14px; padding: 14px 0; flex-wrap: wrap;
+    }
+    .brand {
+      display: flex; align-items: center; gap: 10px; cursor: pointer;
+    }
+    .brand-mark {
+      width: 40px; height: 40px; border-radius: 12px;
+      background: linear-gradient(135deg, var(--sahi) 0%, var(--gold) 55%, var(--nahi) 100%);
+      display: grid; place-items: center; font-weight: 900; color: #0b090a; font-size: 18px;
+    }
+    .brand-name { font-size: 22px; font-weight: 800; letter-spacing: -0.4px; }
+    .brand-name .s { color: var(--sahi); }
+    .brand-name .n { color: var(--nahi); }
+    .brand-tag { font-size: 12px; color: var(--muted); display: block; margin-top: -3px; }
+
+    .search-box {
+      flex: 1 1 280px; max-width: 460px; position: relative;
+    }
+    .search-box input {
+      width: 100%; padding: 11px 16px; border-radius: 999px;
+      border: 1px solid var(--border); background: var(--surface);
+      color: var(--text); outline: none;
+    }
+    .search-box input:focus { border-color: var(--gold); }
+
+    .auth-area { display: flex; align-items: center; gap: 10px; }
+    .btn {
+      padding: 10px 16px; border-radius: 12px; border: 1px solid var(--border);
+      background: var(--surface-2); color: var(--text); font-weight: 600;
+      cursor: pointer; transition: transform 0.12s ease, border-color 0.12s ease;
+    }
+    .btn:hover { border-color: var(--gold); transform: translateY(-1px); }
+    .btn-primary {
+      background: linear-gradient(135deg, #f59e0b, #d97706);
+      color: #120d08; border-color: transparent; font-weight: 700;
+    }
+
+    .hero {
+      padding: 28px 0 18px;
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px;
+    }
+    .hero h1 { margin: 0 0 6px; font-size: clamp(24px, 3.3vw, 36px); letter-spacing: -0.6px; }
+    .hero p { margin: 0; color: var(--muted); max-width: 680px; font-size: 15px; }
+    .legend {
+      display: flex; flex-wrap: wrap; gap: 10px; font-size: 13px;
+    }
+    .pill-legend {
+      padding: 7px 12px; border-radius: 999px; border: 1px solid var(--border);
+      background: var(--surface); display: inline-flex; align-items: center; gap: 6px;
+    }
+
+    .filters {
+      display: flex; flex-wrap: wrap; gap: 10px; align-items: center;
+      padding: 14px 16px; background: var(--surface);
+      border: 1px solid var(--border); border-radius: var(--radius);
+      margin-bottom: 24px;
+    }
+    .lang-chips { display: flex; flex-wrap: wrap; gap: 7px; flex: 1 1 auto; }
+    .chip {
+      padding: 8px 14px; border-radius: 999px; border: 1px solid var(--border);
+      background: var(--surface-2); color: var(--muted); font-size: 13px;
+      font-weight: 600; cursor: pointer;
+    }
+    .chip.active {
+      background: var(--gold-soft); color: var(--gold); border-color: var(--gold);
+    }
+    .filter-select {
+      padding: 8px 12px; border-radius: 10px; border: 1px solid var(--border);
+      background: var(--surface-2); color: var(--text); font-size: 13px;
+    }
+
+    .section-head {
+      display: flex; align-items: baseline; justify-content: space-between;
+      margin: 26px 0 14px; gap: 12px;
+    }
+    .section-head h2 { margin: 0; font-size: 20px; letter-spacing: -0.3px; }
+    .section-head span { font-size: 13px; color: var(--muted); }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+      gap: 18px;
+    }
+    .card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--radius); overflow: hidden; cursor: pointer;
+      display: flex; flex-direction: column;
+      transition: transform 0.16s ease, border-color 0.16s ease;
+    }
+    .card:hover { transform: translateY(-4px); border-color: var(--gold); }
+    .poster-wrap { position: relative; aspect-ratio: 360 / 520; background: #120e10; }
+    .poster-wrap img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .cert-ribbon {
+      position: absolute; top: 10px; left: 10px;
+      background: linear-gradient(135deg, #fbbf24, #d97706);
+      color: #140d04; font-size: 11px; font-weight: 800;
+      padding: 4px 10px; border-radius: 999px; letter-spacing: 0.4px;
+      box-shadow: 0 6px 18px rgba(0,0,0,0.45);
+    }
+    .card-body { padding: 13px 14px 15px; display: flex; flex-direction: column; gap: 8px; flex: 1; }
+    .card-title { font-weight: 700; font-size: 16px; line-height: 1.28; }
+    .card-meta { font-size: 12px; color: var(--muted); }
+    .meters {
+      margin-top: auto; padding-top: 8px; border-top: 1px solid var(--border);
+      display: grid; grid-template-columns: 1fr 1fr; gap: 8px;
+    }
+    .meter-box {
+      padding: 6px 8px; border-radius: 10px; font-size: 12px;
+      display: flex; flex-direction: column;
+    }
+    .meter-box.sahi { background: var(--sahi-soft); color: #6ee7b7; }
+    .meter-box.nahi { background: var(--nahi-soft); color: #fca5a5; }
+    .meter-val { font-size: 17px; font-weight: 800; line-height: 1.15; }
+    .meter-lbl { font-size: 11px; opacity: 0.85; }
+
+    /* Detail page */
+    .back-btn { margin: 20px 0 14px; display: inline-flex; align-items: center; gap: 8px; }
+    .detail-hero {
+      display: grid; grid-template-columns: 280px 1fr; gap: 28px;
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 20px; padding: 24px;
+    }
+    .detail-poster img { width: 100%; border-radius: 14px; display: block; }
+    .detail-badges { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
+    .tag {
+      padding: 4px 11px; border-radius: 999px; font-size: 12px; font-weight: 600;
+      background: var(--surface-2); border: 1px solid var(--border); color: var(--muted);
+    }
+    .tag-cert {
+      background: linear-gradient(135deg, #fbbf24, #d97706);
+      color: #140d04; border: none; font-weight: 800;
+    }
+    .score-panel {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 14px; margin: 18px 0;
+    }
+    .score-big {
+      padding: 16px; border-radius: 14px; border: 1px solid var(--border);
+      background: var(--surface-2);
+    }
+    .score-big .num { font-size: 36px; font-weight: 900; line-height: 1; }
+    .score-big.sahi .num { color: var(--sahi); }
+    .score-big.nahi .num { color: var(--nahi); }
+    .bar { height: 7px; border-radius: 99px; background: #2d2327; overflow: hidden; margin: 10px 0 6px; }
+    .bar > i { display: block; height: 100%; border-radius: 99px; }
+    .score-big.sahi .bar > i { background: var(--sahi); }
+    .score-big.nahi .bar > i { background: var(--nahi); }
+
+    .rate-card {
+      margin-top: 22px; background: var(--surface); border: 1px solid var(--border);
+      border-radius: 18px; padding: 20px;
+    }
+    .verdict-toggle { display: flex; gap: 12px; margin: 12px 0; flex-wrap: wrap; }
+    .v-btn {
+      flex: 1 1 150px; padding: 14px; border-radius: 14px;
+      border: 2px solid var(--border); background: var(--surface-2);
+      color: var(--text); font-weight: 800; font-size: 16px; cursor: pointer;
+    }
+    .v-btn.active-sahi { border-color: var(--sahi); background: var(--sahi-soft); color: #6ee7b7; }
+    .v-btn.active-nahi { border-color: var(--nahi); background: var(--nahi-soft); color: #fca5a5; }
+    textarea {
+      width: 100%; min-height: 86px; padding: 12px; border-radius: 12px;
+      border: 1px solid var(--border); background: var(--surface-2); color: var(--text);
+      resize: vertical; margin-bottom: 12px;
+    }
+
+    .reviews-cols {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin: 24px 0 48px;
+    }
+    .rev-list { display: flex; flex-direction: column; gap: 12px; }
+    .rev-item {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 14px; padding: 14px 16px;
+    }
+    .rev-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 6px; }
+    .v-pill {
+      padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 800;
+    }
+    .v-pill.Sahi { background: var(--sahi-soft); color: #6ee7b7; }
+    .v-pill.Nahi { background: var(--nahi-soft); color: #fca5a5; }
+
+    /* Auth Modal */
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(0,0,0,0.72);
+      display: none; place-items: center; z-index: 90; padding: 16px;
+    }
+    .modal-backdrop.open { display: grid; }
+    .modal {
+      width: 100%; max-width: 410px; background: var(--surface);
+      border: 1px solid var(--border); border-radius: 20px; padding: 24px;
+    }
+    .field { margin-bottom: 12px; }
+    .field label { display: block; font-size: 13px; color: var(--muted); margin-bottom: 5px; }
+    .field input {
+      width: 100%; padding: 11px 13px; border-radius: 10px;
+      border: 1px solid var(--border); background: var(--surface-2); color: var(--text);
+    }
+    .msg-err { color: #fca5a5; font-size: 13px; margin: 8px 0; }
+    .msg-ok { color: #6ee7b7; font-size: 13px; margin: 8px 0; }
+
+    footer {
+      border-top: 1px solid var(--border); padding: 24px 0 36px;
+      margin-top: 44px; color: var(--muted); font-size: 13px; text-align: center;
+    }
+
+    @media (max-width: 780px) {
+      .detail-hero { grid-template-columns: 1fr; }
+      .detail-poster { max-width: 240px; margin: 0 auto; }
+      .reviews-cols { grid-template-columns: 1fr; }
+      .grid { grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 12px; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="wrap nav">
+      <a class="brand" href="/" id="brandHome">
+        <div class="brand-mark">SN</div>
+        <div>
+          <span class="brand-name"><span class="s">Sahi</span><span class="n">Nahi</span></span>
+          <span class="brand-tag">Indian Cinema &amp; OTT Meter</span>
+        </div>
+      </a>
+      <div class="search-box">
+        <input id="searchInput" type="search" placeholder="Search Hindi, Tamil, Telugu, Malayalam, Kannada, Bengali, Marathi..." aria-label="Search titles, cast, or director" />
+      </div>
+      <div class="auth-area" id="authArea"></div>
+    </div>
+  </header>
+
+  <main class="wrap" id="appRoot"></main>
+
+  <div class="modal-backdrop" id="authModal">
+    <div class="modal">
+      <h3 id="authTitle" style="margin:0 0 14px;">Sign in to SahiNahi</h3>
+      <form id="authForm">
+        <div class="field">
+          <label for="fUser">Username</label>
+          <input id="fUser" required minlength="3" maxlength="24" placeholder="e.g. aarav_cinema" />
+        </div>
+        <div class="field" id="fDisplayWrap" style="display:none;">
+          <label for="fDisplay">Display Name</label>
+          <input id="fDisplay" maxlength="40" placeholder="e.g. Aarav Mehta" />
+        </div>
+        <div class="field">
+          <label for="fPass">Password</label>
+          <input id="fPass" type="password" required minlength="6" placeholder="At least 6 characters" />
+        </div>
+        <div class="msg-err" id="authErr"></div>
+        <div style="display:flex; gap:10px; margin-top:14px;">
+          <button type="submit" class="btn btn-primary" style="flex:1;" id="authSubmitBtn">Sign In</button>
+          <button type="button" class="btn" id="authCancelBtn">Close</button>
+        </div>
+      </form>
+      <div style="margin-top:14px; font-size:13px; color:var(--muted); display:flex; justify-content:space-between; align-items:center;">
+        <span id="authSwitchPrompt">New here?</span>
+        <button type="button" class="btn" style="padding:6px 12px; font-size:12px;" id="authSwitchBtn">Create Account</button>
+      </div>
+    </div>
+  </div>
+
+  <footer>
+    <div class="wrap">
+      <strong>SahiNahi</strong> — Aggregating Critic &amp; Audience verdicts across Bollywood, Tamil, Telugu, Malayalam, Kannada, Bengali &amp; Marathi cinema and OTT.<br/>
+      <span><strong>Certified Sahi ★</strong> requires Critic Sahi% &ge; 85% (&ge; 5 reviews) and Audience Sahi% &ge; 80% (&ge; 5 ratings).</span>
+    </div>
+  </footer>
+
+  <script>
+    const state = {
+      user: null,
+      titles: [],
+      languages: ["Hindi", "Tamil", "Telugu", "Malayalam", "Kannada", "Bengali", "Marathi"],
+      genres: [],
+      q: "",
+      language: "All",
+      genre: "All",
+      format: "All",
+      certifiedOnly: false,
+      activeSlug: null,
+      activeTitle: null,
+      authMode: "login",
+      chosenVerdict: "sahi",
+    };
+
+    const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+
+    async function api(url, opts = {}) {
+      const headers = Object.assign({ "Content-Type": "application/json" }, opts.headers || {});
+      const tok = localStorage.getItem("sn_token");
+      if (tok) headers["Authorization"] = "Bearer " + tok;
+      const res = await fetch(url, Object.assign({}, opts, { headers }));
+      const data = await res.json().catch(() => ({ ok: false, error: "Network error" }));
+      return { status: res.status, data };
+    }
+
+    function renderAuthBar() {
+      const el = document.getElementById("authArea");
+      if (state.user) {
+        el.innerHTML = `
+          <span style="font-size:13px; color:var(--muted);">Hi, <strong style="color:var(--text);">${esc(state.user.display_name)}</strong></span>
+          <button class="btn" id="logoutBtn">Sign Out</button>
+        `;
+        document.getElementById("logoutBtn").onclick = async () => {
+          await api("/api/auth/logout", { method: "POST" });
+          localStorage.removeItem("sn_token");
+          state.user = null;
+          renderAuthBar();
+          if (state.activeSlug) loadDetail(state.activeSlug, false);
+        };
+      } else {
+        el.innerHTML = `
+          <button class="btn" id="openLoginBtn">Sign In</button>
+          <button class="btn btn-primary" id="openRegBtn">Join &amp; Rate</button>
+        `;
+        document.getElementById("openLoginBtn").onclick = () => openAuthModal("login");
+        document.getElementById("openRegBtn").onclick = () => openAuthModal("register");
+      }
+    }
+
+    function openAuthModal(mode) {
+      state.authMode = mode;
+      document.getElementById("authErr").textContent = "";
+      document.getElementById("authTitle").textContent = mode === "login" ? "Sign in to SahiNahi" : "Create your SahiNahi Account";
+      document.getElementById("fDisplayWrap").style.display = mode === "register" ? "block" : "none";
+      document.getElementById("authSubmitBtn").textContent = mode === "login" ? "Sign In" : "Create Account";
+      document.getElementById("authSwitchPrompt").textContent = mode === "login" ? "Need an account?" : "Already registered?";
+      document.getElementById("authSwitchBtn").textContent = mode === "login" ? "Create Account" : "Sign In";
+      document.getElementById("authModal").classList.add("open");
+    }
+
+    document.getElementById("authCancelBtn").onclick = () => document.getElementById("authModal").classList.remove("open");
+    document.getElementById("authSwitchBtn").onclick = () => openAuthModal(state.authMode === "login" ? "register" : "login");
+    document.getElementById("authForm").onsubmit = async (e) => {
+      e.preventDefault();
+      const username = document.getElementById("fUser").value.trim();
+      const password = document.getElementById("fPass").value;
+      const display_name = document.getElementById("fDisplay").value.trim();
+      const ep = state.authMode === "login" ? "/api/auth/login" : "/api/auth/register";
+      const { data } = await api(ep, { method: "POST", body: JSON.stringify({ username, password, display_name }) });
+      if (!data.ok) {
+        document.getElementById("authErr").textContent = data.error || "Authentication failed";
+        return;
+      }
+      if (data.token) localStorage.setItem("sn_token", data.token);
+      state.user = data.user;
+      document.getElementById("authModal").classList.remove("open");
+      renderAuthBar();
+      if (state.activeSlug) loadDetail(state.activeSlug, false);
+    };
+
+    function cardHtml(t) {
+      const cClass = t.critic_sahi_pct >= 60 ? "sahi" : "nahi";
+      const aClass = t.audience_sahi_pct >= 60 ? "sahi" : "nahi";
+      return `
+        <article class="card" data-slug="${esc(t.slug)}">
+          <div class="poster-wrap">
+            <img src="${esc(t.poster_url)}" alt="${esc(t.title)} poster" loading="lazy" />
+            ${t.certified_sahi ? `<span class="cert-ribbon">★ CERTIFIED SAHI</span>` : ""}
+          </div>
+          <div class="card-body">
+            <div class="card-title">${esc(t.title)}</div>
+            <div class="card-meta">${esc(t.language)} · ${esc(t.format)} · ${esc(t.year)}</div>
+            <div class="card-meta">${esc(t.genres.join(", "))}</div>
+            <div class="meters">
+              <div class="meter-box ${cClass}">
+                <span class="meter-val">${t.critic_sahi_pct}%</span>
+                <span class="meter-lbl">Critics ${t.critic_verdict}</span>
+              </div>
+              <div class="meter-box ${aClass}">
+                <span class="meter-val">${t.audience_sahi_pct}%</span>
+                <span class="meter-lbl">Audience ${t.audience_verdict}</span>
+              </div>
+            </div>
+          </div>
+        </article>
+      `;
+    }
+
+    function bindCardClicks(root) {
+      root.querySelectorAll(".card[data-slug]").forEach((el) => {
+        el.onclick = () => navigateToTitle(el.getAttribute("data-slug"));
+      });
+    }
+
+    async function loadList() {
+      const params = new URLSearchParams();
+      if (state.q) params.set("q", state.q);
+      if (state.language !== "All") params.set("language", state.language);
+      if (state.genre !== "All") params.set("genre", state.genre);
+      if (state.format !== "All") params.set("format", state.format);
+      if (state.certifiedOnly) params.set("certified", "1");
+      const { data } = await api("/api/titles?" + params.toString());
+      if (data.ok) {
+        state.titles = data.titles;
+        if (data.languages?.length) state.languages = data.languages;
+        if (data.genres?.length) state.genres = data.genres;
+      }
+      renderHome();
+    }
+
+    function renderHome() {
+      const root = document.getElementById("appRoot");
+      const isUnfiltered = !state.q && state.language === "All" && state.genre === "All" && state.format === "All" && !state.certifiedOnly;
+      const trending = state.titles.filter((t) => t.trending);
+      const newRels = state.titles.filter((t) => t.is_new);
+
+      const langs = ["All", ...state.languages];
+      const genres = ["All", ...state.genres];
+
+      root.innerHTML = `
+        <section class="hero">
+          <div>
+            <h1>India’s Sahi or Nahi Meter</h1>
+            <p>Every critic and viewer review is marked <strong style="color:var(--sahi);">Sahi (Fresh)</strong> or <strong style="color:var(--nahi);">Nahi (Rotten)</strong> across Bollywood, Tamil, Telugu, Malayalam, Kannada, Bengali &amp; Marathi movies and OTT originals.</p>
+          </div>
+          <div class="legend">
+            <span class="pill-legend"><strong style="color:var(--gold);">★ Certified Sahi</strong> &ge;85% Critics &amp; &ge;80% Audience</span>
+            <span class="pill-legend"><strong style="color:var(--sahi);">Sahi</strong> &ge;60% Positive</span>
+            <span class="pill-legend"><strong style="color:var(--nahi);">Nahi</strong> &lt;60% Positive</span>
+          </div>
+        </section>
+
+        <section class="filters" aria-label="Filter movies and OTT shows">
+          <div class="lang-chips">
+            ${langs.map((l) => `<button type="button" class="chip ${state.language === l ? "active" : ""}" data-lang="${esc(l)}">${esc(l)}</button>`).join("")}
+          </div>
+          <select id="genreSelect" class="filter-select" aria-label="Filter by genre">
+            ${genres.map((g) => `<option value="${esc(g)}" ${state.genre === g ? "selected" : ""}>${g === "All" ? "All Genres" : esc(g)}</option>`).join("")}
+          </select>
+          <select id="formatSelect" class="filter-select" aria-label="Filter by format">
+            ${["All", "Movie", "OTT Series"].map((f) => `<option value="${f}" ${state.format === f ? "selected" : ""}>${f === "All" ? "Movies & OTT" : f}</option>`).join("")}
+          </select>
+          <button type="button" id="certToggle" class="chip ${state.certifiedOnly ? "active" : ""}">★ Certified Sahi Only</button>
+        </section>
+
+        ${isUnfiltered ? `
+          <div class="section-head">
+            <h2>🔥 Trending Across India</h2>
+            <span>Top talked-about theatrical &amp; OTT picks</span>
+          </div>
+          <div class="grid">${trending.map(cardHtml).join("")}</div>
+
+          <div class="section-head">
+            <h2>🎬 New &amp; Recent Releases</h2>
+            <span>2024 theatrical &amp; streaming drops</span>
+          </div>
+          <div class="grid">${newRels.map(cardHtml).join("")}</div>
+        ` : ""}
+
+        <div class="section-head">
+          <h2>${isUnfiltered ? "📚 Complete Indian Catalogue" : `🔎 Matching Titles (${state.titles.length})`}</h2>
+          <span>Click any poster to inspect cast, reviews &amp; cast your Sahi / Nahi vote</span>
+        </div>
+        ${state.titles.length ? `<div class="grid">${state.titles.map(cardHtml).join("")}</div>` : `<p style="color:var(--muted); padding:28px 0;">No titles match your current filters. Try clearing search or language filters.</p>`}
+      `;
+
+      root.querySelectorAll(".chip[data-lang]").forEach((btn) => {
+        btn.onclick = () => { state.language = btn.getAttribute("data-lang"); loadList(); };
+      });
+      document.getElementById("genreSelect").onchange = (e) => { state.genre = e.target.value; loadList(); };
+      document.getElementById("formatSelect").onchange = (e) => { state.format = e.target.value; loadList(); };
+      document.getElementById("certToggle").onclick = () => { state.certifiedOnly = !state.certifiedOnly; loadList(); };
+      bindCardClicks(root);
+    }
+
+    async function loadDetail(slug, pushUrl = true) {
+      state.activeSlug = slug;
+      if (pushUrl) history.pushState({ slug }, "", "/title/" + encodeURIComponent(slug));
+      const { data } = await api("/api/titles/" + encodeURIComponent(slug));
+      const root = document.getElementById("appRoot");
+      if (!data.ok) {
+        root.innerHTML = `<p style="padding:40px 0;">Title not found. <a href="/" style="color:var(--gold);">Return home</a></p>`;
+        return;
+      }
+      state.activeTitle = data.title;
+      state.chosenVerdict = data.title.my_review?.verdict || "sahi";
+      renderDetail();
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    function renderDetail() {
+      const t = state.activeTitle;
+      const root = document.getElementById("appRoot");
+      const cClass = t.critic_sahi_pct >= 60 ? "sahi" : "nahi";
+      const aClass = t.audience_sahi_pct >= 60 ? "sahi" : "nahi";
+
+      root.innerHTML = `
+        <button class="btn back-btn" id="backHomeBtn">&larr; Back to All Titles</button>
+        <section class="detail-hero">
+          <div class="detail-poster">
+            <img src="${esc(t.poster_url)}" alt="${esc(t.title)} poster" />
+          </div>
+          <div>
+            <div class="detail-badges">
+              ${t.certified_sahi ? `<span class="tag tag-cert">★ CERTIFIED SAHI</span>` : ""}
+              <span class="tag">${esc(t.language)}</span>
+              <span class="tag">${esc(t.format)}</span>
+              <span class="tag">${esc(t.runtime)}</span>
+              <span class="tag">Released ${esc(t.release_date)}</span>
+            </div>
+            <h1 style="margin:4px 0 8px; font-size:clamp(26px, 3.6vw, 38px);">${esc(t.title)} (${esc(t.year)})</h1>
+            <p style="color:var(--muted); margin:0 0 12px;">${esc(t.synopsis)}</p>
+            <div style="font-size:14px; margin-bottom:6px;"><strong>Director:</strong> ${esc(t.director)}</div>
+            <div style="font-size:14px; margin-bottom:6px;"><strong>Cast:</strong> ${esc(t.cast.join(", "))}</div>
+            <div style="font-size:14px;"><strong>Genres:</strong> ${esc(t.genres.join(" • "))}</div>
+
+            <div class="score-panel">
+              <div class="score-big ${cClass}">
+                <div style="font-size:12px; font-weight:700; text-transform:uppercase; letter-spacing:0.8px;">Critic Sahi Meter</div>
+                <div class="num" style="margin-top:6px;">${t.critic_sahi_pct}% <span style="font-size:16px;">${t.critic_verdict}</span></div>
+                <div class="bar"><i style="width:${t.critic_sahi_pct}%"></i></div>
+                <div style="font-size:12px; color:var(--muted);">Based on ${t.critic_count} critic reviews</div>
+              </div>
+              <div class="score-big ${aClass}" id="audienceScoreCard">
+                <div style="font-size:12px; font-weight:700; text-transform:uppercase; letter-spacing:0.8px;">Audience Sahi Meter</div>
+                <div class="num" style="margin-top:6px;" id="audiencePctNum">${t.audience_sahi_pct}% <span style="font-size:16px;">${t.audience_verdict}</span></div>
+                <div class="bar"><i style="width:${t.audience_sahi_pct}%"></i></div>
+                <div style="font-size:12px; color:var(--muted);" id="audienceCountLbl">Based on ${t.audience_count} audience ratings</div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section class="rate-card">
+          <h3 style="margin:0 0 4px;">Cast Your Verdict: Is <em>${esc(t.title)}</em> Sahi or Nahi?</h3>
+          ${state.user ? `
+            <p style="margin:0; font-size:13px; color:var(--muted);">Posting as <strong>${esc(state.user.display_name)}</strong>. Your vote updates the live Audience Sahi% immediately.</p>
+            <div class="verdict-toggle">
+              <button type="button" id="pickSahi" class="v-btn ${state.chosenVerdict === "sahi" ? "active-sahi" : ""}">👍 SAHI (Fresh / Worth Watching)</button>
+              <button type="button" id="pickNahi" class="v-btn ${state.chosenVerdict === "nahi" ? "active-nahi" : ""}">👎 NAHI (Rotten / Skip It)</button>
+            </div>
+            <form id="reviewForm">
+              <textarea id="reviewBody" required minlength="4" maxlength="500" placeholder="Write a short review (4–500 chars) explaining what worked or didn't...">${esc(t.my_review?.body || "")}</textarea>
+              <div id="revMsg"></div>
+              <button type="submit" class="btn btn-primary">${t.my_review ? "Update My Sahi/Nahi Rating" : "Submit Rating & Update Score"}</button>
+            </form>
+          ` : `
+            <p style="margin:6px 0 14px; color:var(--muted); font-size:14px;">Sign in or create a free account in 5 seconds to rate this title Sahi or Nahi and post your review.</p>
+            <div style="display:flex; gap:10px; flex-wrap:wrap;">
+              <button class="btn btn-primary" id="detailJoinBtn">Create Account to Rate</button>
+              <button class="btn" id="detailLoginBtn">Sign In</button>
+            </div>
+          `}
+        </section>
+
+        <section class="reviews-cols">
+          <div>
+            <h3>🗞️ Critic Reviews (${t.critic_count})</h3>
+            <div class="rev-list">
+              ${t.critic_reviews.map((r) => `
+                <div class="rev-item">
+                  <div class="rev-top">
+                    <strong>${esc(r.author)} <span style="color:var(--muted); font-weight:400;">· ${esc(r.publication)}</span></strong>
+                    <span class="v-pill ${r.verdict}">${r.verdict.toUpperCase()}</span>
+                  </div>
+                  <div style="font-size:14px;">${esc(r.body)}</div>
+                </div>
+              `).join("")}
+            </div>
+          </div>
+          <div>
+            <h3>🍿 Audience Reviews (${t.audience_count})</h3>
+            <div class="rev-list">
+              ${t.audience_reviews.map((r) => `
+                <div class="rev-item">
+                  <div class="rev-top">
+                    <strong>${esc(r.author)} ${r.is_mine ? `<span style="color:var(--gold); font-size:12px;">(You)</span>` : ""}</strong>
+                    <span class="v-pill ${r.verdict}">${r.verdict.toUpperCase()}</span>
+                  </div>
+                  <div style="font-size:14px;">${esc(r.body)}</div>
+                </div>
+              `).join("")}
+            </div>
+          </div>
+        </section>
+      `;
+
+      document.getElementById("backHomeBtn").onclick = () => navigateHome();
+      if (state.user) {
+        document.getElementById("pickSahi").onclick = () => { state.chosenVerdict = "sahi"; renderDetail(); };
+        document.getElementById("pickNahi").onclick = () => { state.chosenVerdict = "nahi"; renderDetail(); };
+        document.getElementById("reviewForm").onsubmit = async (e) => {
+          e.preventDefault();
+          const body = document.getElementById("reviewBody").value.trim();
+          const msg = document.getElementById("revMsg");
+          const { data } = await api("/api/titles/" + encodeURIComponent(t.slug) + "/reviews", {
+            method: "POST",
+            body: JSON.stringify({ verdict: state.chosenVerdict, body }),
+          });
+          if (!data.ok) {
+            msg.className = "msg-err";
+            msg.textContent = data.error || "Could not submit review";
+            return;
+          }
+          state.activeTitle = data.title;
+          renderDetail();
+          const msg2 = document.getElementById("revMsg");
+          if (msg2) {
+            msg2.className = "msg-ok";
+            msg2.textContent = "Saved! Audience Sahi% updated to " + data.title.audience_sahi_pct + "%.";
+          }
+        };
+      } else {
+        document.getElementById("detailJoinBtn").onclick = () => openAuthModal("register");
+        document.getElementById("detailLoginBtn").onclick = () => openAuthModal("login");
+      }
+    }
+
+    function navigateToTitle(slug) { loadDetail(slug, true); }
+    function navigateHome(pushUrl = true) {
+      state.activeSlug = null;
+      state.activeTitle = null;
+      if (pushUrl) history.pushState({}, "", "/");
+      loadList();
+    }
+
+    document.getElementById("brandHome").onclick = (e) => { e.preventDefault(); navigateHome(true); };
+
+    let searchTimer = null;
+    document.getElementById("searchInput").oninput = (e) => {
+      state.q = e.target.value.trim();
+      clearTimeout(searchTimer);
+      searchTimer = setTimeout(() => {
+        if (state.activeSlug) {
+          state.activeSlug = null;
+          history.pushState({}, "", "/");
+        }
+        loadList();
+      }, 160);
+    };
+
+    window.onpopstate = () => {
+      const m = location.pathname.match(/^\/title\/([a-z0-9\-]+)/);
+      if (m) loadDetail(m[1], false);
+      else navigateHome(false);
+    };
+
+    (async function boot() {
+      const me = await api("/api/auth/me");
+      if (me.data?.user) state.user = me.data.user;
+      renderAuthBar();
+      const m = location.pathname.match(/^\/title\/([a-z0-9\-]+)/);
+      if (m) await loadDetail(m[1], false);
+      else await loadList();
+    })();
+  </script>
+</body>
+</html>
